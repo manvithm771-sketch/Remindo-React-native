@@ -429,7 +429,7 @@ export function App() {
       )}
 
       {screen.kind === "dropbuy" && (
-        <DropbuyView onBack={() => setScreen({ kind: "automation" })} />
+        <DropbuyView onBack={() => setScreen({ kind: "automation" })} onToast={showToast} />
       )}
 
       {screen.kind === "weather-report" && (

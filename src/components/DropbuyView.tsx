@@ -6,6 +6,7 @@ import { triggerTapHaptic, triggerAddSuccessHaptic } from "../services/soundEffe
 
 interface DropbuyViewProps {
   onBack: () => void;
+  onToast?: (message: string) => void;
 }
 
 interface ProductPreviewResult {
@@ -112,7 +113,24 @@ function getStoreName(url: string): string {
 }
 
 
-export function DropbuyView({ onBack }: DropbuyViewProps) {
+function inferTitleFromUrl(parsed: URL): string {
+  const segments = parsed.pathname
+    .split("/")
+    .map((part) => decodeURIComponent(part).trim())
+    .filter((part) => part && !/^(dp|gp|product|products|p|item|items|buy|shop|store|itm|in|en|us)$/i.test(part) && !/^[A-Z0-9]{8,}$/.test(part) && !/^\d+$/.test(part));
+  const best = segments.sort((a, b) => b.length - a.length)[0] || "";
+  if (!best) return "";
+  return best
+    .replace(/\.html?$/i, "")
+    .replace(/[-_+]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 120)
+    .replace(/\b\w/g, (letter) => letter.toUpperCase());
+}
+
+
+export function DropbuyView({ onBack, onToast }: DropbuyViewProps) {
   const [products, setProducts] = useState<DropbuyProduct[]>(() => DropbuyStore.all());
   const [linkDialogOpen, setLinkDialogOpen] = useState(false);
   const [productLink, setProductLink] = useState("");
@@ -263,34 +281,45 @@ export function DropbuyView({ onBack }: DropbuyViewProps) {
       parsedUrl = new URL(rawUrl);
       if (parsedUrl.protocol !== "https:" && parsedUrl.protocol !== "http:") throw new Error("Unsupported URL");
     } catch {
-      window.alert("This product link is invalid.");
+      onToast?.("This product link is invalid.");
       return;
     }
     setProductActionsOpen(false);
     const nativeBridge = window.RemindoNative as typeof window.RemindoNative & { openExternalLink?: (url: string) => boolean };
     if (typeof nativeBridge?.openExternalLink === "function") {
       const opened = nativeBridge.openExternalLink(parsedUrl.toString());
-      if (!opened) window.alert("Unable to open this product link on your device.");
+      if (!opened) onToast?.("Unable to open this product link on your device.");
       return;
     }
-    window.location.assign(parsedUrl.toString());
+    const anchor = document.createElement("a");
+    anchor.href = parsedUrl.toString();
+    anchor.target = "_blank";
+    anchor.rel = "noopener noreferrer";
+    anchor.click();
   };
 
   const handleShareProduct = async () => {
     if (!selectedProduct) return;
     setProductActionsOpen(false);
-    const shareText = selectedProduct.title + "\\n" + selectedProduct.url;
+    const shareText = `${selectedProduct.title}\n${selectedProduct.url}`;
     const nativeBridge = window.RemindoNative as typeof window.RemindoNative & { shareProduct?: (title: string, text: string, url: string) => boolean };
     if (typeof nativeBridge?.shareProduct === "function") {
       nativeBridge.shareProduct(selectedProduct.title, shareText, selectedProduct.url);
       return;
     }
     try {
-      if (navigator.share) await navigator.share({ title: selectedProduct.title, text: selectedProduct.title, url: selectedProduct.url });
-      else if (navigator.clipboard?.writeText) { await navigator.clipboard.writeText(shareText); window.alert("Product link copied. You can share it from your device."); }
-      else window.prompt("Copy this product link to share:", selectedProduct.url);
+      if (navigator.share) {
+        await navigator.share({ title: selectedProduct.title, text: selectedProduct.title, url: selectedProduct.url });
+      } else if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(shareText);
+        onToast?.("Product link copied.");
+      } else {
+        onToast?.("Sharing is unavailable in this browser.");
+      }
     } catch (error) {
-      if (!(error instanceof DOMException && error.name === "AbortError")) window.alert("Unable to share this product right now.");
+      if (!(error instanceof DOMException && error.name === "AbortError")) {
+        onToast?.("Unable to share this product right now.");
+      }
     }
   };
 
@@ -301,8 +330,9 @@ export function DropbuyView({ onBack }: DropbuyViewProps) {
       setProducts(next);
       setSelectedProduct(null);
       setProductActionsOpen(false);
+      onToast?.("Product deleted.");
     } catch (error) {
-      window.alert(error instanceof Error ? error.message : "Unable to delete this product.");
+      onToast?.(error instanceof Error ? error.message : "Unable to delete this product.");
     }
   };
 
@@ -328,8 +358,27 @@ export function DropbuyView({ onBack }: DropbuyViewProps) {
 
     const nativeBridge = window.RemindoNative;
     if (typeof nativeBridge?.openProductPreview !== "function") {
+      const inferredTitle = inferTitleFromUrl(parsed);
+      const inferredStore = getStoreName(parsed.toString());
+      setDraft({
+        url: parsed.toString(),
+        title: inferredTitle,
+        shopName: inferredStore,
+      });
+      setEditCurrentPrice("");
+      setCurrencyCode("INR");
+      setTargetPrice("");
+      setCheckIntervalMinutes("");
+      setMetadataNotice(
+        inferredTitle
+          ? "Review the product name and enter its current price and target price."
+          : "Enter the product name, current price, and target price."
+      );
+      setImageFailed(false);
+      setImageIndex(0);
+      setLinkDialogOpen(false);
+      setProductLink("");
       setIsOpeningPreview(false);
-      setMetadataNotice("The in-app product preview is available in the Remindo Android app.");
       return;
     }
     const requestId = createId();
@@ -369,13 +418,19 @@ export function DropbuyView({ onBack }: DropbuyViewProps) {
   };
 
   const completeAddSlide = () => {
+    if (!draft?.title.trim()) {
+      setMetadataNotice("Enter the product name.");
+      resetAddSlide();
+      return;
+    }
     if (!checkIntervalMinutes) {
       setMetadataNotice("Select a price check interval.");
       resetAddSlide();
       return;
     }
-    if (!editCurrentPrice.trim()) {
-      setMetadataNotice("Enter the current product price.");
+    const currentAmount = Number(editCurrentPrice.replace(/,/g, "").trim());
+    if (!editCurrentPrice.trim() || !Number.isFinite(currentAmount) || currentAmount <= 0) {
+      setMetadataNotice("Enter a valid current product price.");
       resetAddSlide();
       return;
     }
@@ -689,7 +744,27 @@ export function DropbuyView({ onBack }: DropbuyViewProps) {
               <div className="flex h-[140px] w-[140px] shrink-0 items-center justify-center overflow-hidden rounded-[17px] border-2 border-[#B8B4A2] bg-[#211F18]">{activeDraftImage && !imageFailed ? <img src={activeDraftImage} alt={draft.title} onError={() => { if (draft.imageUrls && imageIndex + 1 < draft.imageUrls.length) setImageIndex((index) => index + 1); else setImageFailed(true); }} className="h-full w-full object-contain" /> : <ShoppingBag className="h-9 w-9 text-[#B8B4A2]" />}</div>
             </section>
             <section className="space-y-3">
-              <div className="space-y-1.5"><label htmlFor="dropbuy-current-price" className="block text-[11px] font-extrabold uppercase tracking-[0.17em] text-[#B8B4A2]">Current Price</label><div className="flex h-[51px] w-full items-center rounded-[15px] border-2 border-[#B8B4A2] bg-[#211F18] px-4 focus-within:border-[#E8E2CE]"><span className="mr-2 shrink-0 text-[14px] font-semibold text-[#E8E2CE]">{currencySymbol}</span><span id="dropbuy-current-price" aria-label="Automatically detected current price" className="h-full min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap bg-transparent text-[13px] font-semibold leading-[49px] text-[#E8E2CE]">{editCurrentPrice || "Waiting for detected price"}</span></div></div>
+              <div className="space-y-1.5">
+                <label htmlFor="dropbuy-current-price" className="block text-[11px] font-extrabold uppercase tracking-[0.17em] text-[#B8B4A2]">Current Price</label>
+                <div className="flex h-[51px] w-full items-center rounded-[15px] border-2 border-[#B8B4A2] bg-[#211F18] px-4 focus-within:border-[#E8E2CE]">
+                  <span className="mr-2 shrink-0 text-[14px] font-semibold text-[#E8E2CE]">{currencySymbol}</span>
+                  {draft.currentPrice ? (
+                    <span id="dropbuy-current-price" aria-label="Automatically detected current price" className="h-full min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap bg-transparent text-[13px] font-semibold leading-[49px] text-[#E8E2CE]">{editCurrentPrice || "Waiting for detected price"}</span>
+                  ) : (
+                    <input
+                      id="dropbuy-current-price"
+                      type="number"
+                      inputMode="decimal"
+                      min="0.01"
+                      step="0.01"
+                      value={editCurrentPrice}
+                      onChange={(event) => setEditCurrentPrice(event.target.value)}
+                      placeholder="Enter current price"
+                      className="h-full min-w-0 flex-1 bg-transparent text-[14px] font-semibold text-[#E8E2CE] placeholder:text-[#8E8879] outline-none"
+                    />
+                  )}
+                </div>
+              </div>
               <div className="space-y-1.5"><label htmlFor="dropbuy-target-price" className="block text-[11px] font-extrabold uppercase tracking-[0.17em] text-[#B8B4A2]">Target Price</label><div className="flex h-[51px] w-full items-center rounded-[15px] border-2 border-[#B8B4A2] bg-[#211F18] px-4 focus-within:border-[#E8E2CE]"><span className="mr-2 shrink-0 text-[14px] font-semibold text-[#E8E2CE]">{currencySymbol}</span><input id="dropbuy-target-price" type="number" inputMode="decimal" min="0.01" step="0.01" value={targetPrice} onChange={(event) => setTargetPrice(event.target.value)} placeholder="Enter amount" className="h-full min-w-0 flex-1 bg-transparent text-[14px] font-semibold text-[#E8E2CE] placeholder:text-[#8E8879] outline-none" /></div></div>
             </section>
             <section className="space-y-3">

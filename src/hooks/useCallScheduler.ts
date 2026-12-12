@@ -38,6 +38,35 @@ function notifyBrowser(title: string): void {
   }
 }
 
+function buildAutomationSpokenMessage(auto: AutomationItem): string {
+  const title = auto.title.trim();
+  const detail = auto.subtitle?.trim() || "";
+  const category = (auto.category || "auto").toLowerCase();
+
+  if (category === "auto") {
+    const reminderText = detail || title;
+    return [reminderText, "Believe in your efforts, move forward."]
+      .filter(Boolean)
+      .join(" ");
+  }
+
+  if (category === "tablets") {
+    const meal = auto.mealTiming?.trim() || "";
+    const tablet = title || "your tablet";
+    return `It's time to take your tablet. ${meal ? `${meal} ` : ""}take ${tablet} do not forget. Have a good day, and take care!`;
+  }
+
+  if (category === "hydration") {
+    const quantity = (title || detail).trim();
+    const amount = quantity ? `${quantity} of water` : "some water";
+    return `Leave your work for a moment and take a refreshing water break. Drink ${amount}. Then continue your work.`;
+  }
+
+  return [title, "Don't push it to tomorrow; you can do it today."]
+    .filter(Boolean)
+    .join(" ");
+}
+
 export function useCallScheduler({
   reminders,
   automations,
@@ -86,6 +115,7 @@ export function useCallScheduler({
 
       for (const item of currentReminders) {
         if (!item.enabled) continue;
+        if (item.repeat === "None" && item.completedOccurrenceAt) continue;
         if (item.timeMillis <= nowMs && nowMs - item.timeMillis <= 90_000) {
           const dedupeKey = `rem-${item.id}-${item.timeMillis}`;
           if (firedKeysRef.current.has(dedupeKey)) continue;
@@ -123,16 +153,11 @@ export function useCallScheduler({
           firedKeysRef.current.add(dedupeKey);
 
           if (auto.type === "REMINDER") {
-            const spokenParts = [
-              auto.title,
-              auto.mealTiming?.trim(),
-              auto.subtitle?.trim(),
-            ].filter(Boolean);
             notifyBrowser(auto.title);
             triggerCall({
               id: auto.id,
               title: auto.title,
-              spokenMessage: spokenParts.join(". ") || auto.title,
+              spokenMessage: buildAutomationSpokenMessage(auto),
             });
           } else if (auto.type === "WEATHER" && auto.city.trim()) {
             buildWeatherReport(auto.city, currentFirstName)

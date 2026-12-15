@@ -72,10 +72,11 @@ class PermissionChecker @Inject constructor(
     fun isCallingAccountEnabled(): Boolean {
         if (!hasPhoneStatePermission()) return false
         return try {
-            ensureCallingAccountRegistered()
             val telecom = context.getSystemService(Context.TELECOM_SERVICE) as? TelecomManager ?: return false
-            val account = telecom.getPhoneAccount(getPhoneAccountHandle())
-            account?.isEnabled == true
+            // Android exposes enabled call-provider accounts through this list.
+            // Do not re-register the account while checking: registration is
+            // performed at app startup and before opening Calling Accounts.
+            telecom.callCapablePhoneAccounts.contains(getPhoneAccountHandle())
         } catch (_: SecurityException) {
             false
         } catch (_: Exception) {

@@ -18,7 +18,6 @@ class PermissionsOnboardingViewModel @Inject constructor(
     val status: StateFlow<RequiredPermissionStatus> = _status.asStateFlow()
 
     fun refreshPermissions() {
-        permissionChecker.ensureCallingAccountRegistered()
         _status.value = permissionChecker.getStatus()
     }
 

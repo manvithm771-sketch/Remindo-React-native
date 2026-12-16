@@ -314,23 +314,11 @@ export function App() {
           onOpenCalendar={() => setScreen({ kind: "todo-calendar" })}
           onOpenProgress={() => setScreen({ kind: "todo-progress" })}
           onCompleteTodo={(id) => {
-            const task = todos.find((item) => item.id === id);
-            if (!task) return;
-            const taskDate = new Date(task.dueAt ?? task.createdAt);
-            const today = new Date();
-            taskDate.setHours(0, 0, 0, 0);
-            today.setHours(0, 0, 0, 0);
-            if (taskDate.getTime() > today.getTime()) return;
+            if (!todos.some((item) => item.id === id)) return;
             setTodos(TodoStore.markCompleted(id));
           }}
           onMarkMissed={(id) => {
-            const task = todos.find((item) => item.id === id);
-            if (!task) return;
-            const taskDate = new Date(task.dueAt ?? task.createdAt);
-            const today = new Date();
-            taskDate.setHours(0, 0, 0, 0);
-            today.setHours(0, 0, 0, 0);
-            if (taskDate.getTime() > today.getTime()) return;
+            if (!todos.some((item) => item.id === id)) return;
             setTodos(TodoStore.markMissed(id));
           }}
         />

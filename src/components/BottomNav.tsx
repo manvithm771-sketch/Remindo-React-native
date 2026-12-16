@@ -17,7 +17,7 @@ export function BottomNav({ selectedTab, onSelectTab, onOpenSettings, settingsSe
   ];
 
   return (
-    <div className="pointer-events-none fixed bottom-[64px] left-0 right-0 z-30 flex items-center justify-center gap-2.5 px-4">
+    <div className="pointer-events-none fixed bottom-[56px] left-0 right-0 z-30 flex items-center justify-center gap-2.5 px-4">
       <nav
         aria-label="Primary navigation"
         className="pointer-events-auto grid min-w-0 w-full max-w-[356px] flex-1 grid-cols-3 items-center rounded-full border border-[#24140B] bg-[#362013] p-1 shadow-[0_8px_22px_rgba(36,20,11,0.22)]"

@@ -12,13 +12,17 @@ interface ReminderHomeViewProps {
 
 function formatShortDateTime(timeMillis: number, enabled: boolean): string {
   const date = new Date(timeMillis);
-  const weekday = new Intl.DateTimeFormat("en-US", { weekday: "short" }).format(date);
+  const selectedDate = new Intl.DateTimeFormat("en-GB", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  }).format(date);
   const time = new Intl.DateTimeFormat("en-US", {
     hour: "numeric",
     minute: "2-digit",
     hour12: true,
   }).format(date);
-  return enabled ? `${weekday}\n${time}` : `${weekday}\n${time}\nPaused`;
+  return enabled ? `${selectedDate}\n`${time}` : `${selectedDate}\n`${time}\nPaused`;
 }
 
 export function ReminderHomeView({

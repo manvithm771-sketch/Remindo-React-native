@@ -22,7 +22,7 @@ function formatShortDateTime(timeMillis: number, enabled: boolean): string {
     minute: "2-digit",
     hour12: true,
   }).format(date);
-  return enabled ? `${selectedDate}\n`${time}` : `${selectedDate}\n`${time}\nPaused`;
+  return enabled ? `${selectedDate}\n${time}` : `${selectedDate}\n${time}\nPaused`;
 }
 
 export function ReminderHomeView({

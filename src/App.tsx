@@ -413,7 +413,6 @@ export function App() {
             setScreen({ kind: "automation-editor", presetKind })
           }
           onOpenWeather={() => setScreen({ kind: "weather-report" })}
-          onOpenDropbuy={() => setScreen({ kind: "dropbuy" })}
         />
       )}
 

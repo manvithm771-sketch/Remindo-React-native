@@ -116,9 +116,9 @@ export function ReminderEditorView({
     trimmedDescription: string;
   } | null => {
     const trimmedTitle = title.trim();
-    const titleLetterCount = (trimmedTitle.match(/\\p{L}/gu) || []).length;
+    const titleLetterCount = (trimmedTitle.match(/\p{L}/gu || []).length;
     const trimmedDescription = description.trim();
-    const descriptionLetterCount = (trimmedDescription.match(/\\p{L}/gu) || []).length;
+    const descriptionLetterCount = (trimmedDescription.match(/\p{L}/gu || []).length;
     const nextFieldErrors = { title: titleLetterCount < 4, description: descriptionLetterCount < 9 };
     setFieldErrors(nextFieldErrors);
     if (nextFieldErrors.title || nextFieldErrors.description) return null;

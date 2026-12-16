@@ -14,17 +14,6 @@ interface TodoTaskCardProps {
   onMarkMissed?: (id: string) => void;
 }
 
-function getDayStart(timestamp: number): number {
-  const date = new Date(timestamp);
-  date.setHours(0, 0, 0, 0);
-  return date.getTime();
-}
-
-function getDaysUntilTask(timestamp: number): number {
-  const diff = getDayStart(timestamp) - getDayStart(Date.now());
-  return Math.max(0, Math.round(diff / 86400000));
-}
-
 function formatCardDate(timestamp: number): string {
   return new Intl.DateTimeFormat("en-US", {
     month: "short",
@@ -99,18 +88,13 @@ export function TodoTaskCard({
   const [isSwiping, setIsSwiping] = useState(false);
   const [touchStartX, setTouchStartX] = useState<number | null>(null);
   const [swipeOffset, setSwipeOffset] = useState(0);
-  const [futureSwipeDirection, setFutureSwipeDirection] = useState<"left" | "right" | null>(null);
 
   const assetIndex = (index % 8) + 1;
   const taskDate = item.dueAt ?? item.createdAt;
-  const daysUntilTask = getDaysUntilTask(taskDate);
-  const isFutureTask = daysUntilTask > 0;
   const scratchLines = buildScratchLines(item.id);
   const offset = isSwiping ? swipeOffset : 0;
   const showRightBack = enableSwipe && isSwiping && offset > 4;
   const showLeftBack = enableSwipe && isSwiping && offset < -4;
-  const showFutureBack = enableSwipe && isFutureTask && futureSwipeDirection !== null;
-  const futureRevealOffset = futureSwipeDirection === "right" ? 148 : futureSwipeDirection === "left" ? -148 : 0;
 
   const resetSwipe = () => {
     setIsSwiping(false);
@@ -133,28 +117,22 @@ export function TodoTaskCard({
         <div
           aria-hidden="true"
           className={`absolute inset-0 flex items-center justify-between rounded-[20px] px-6 transition-colors ${
-            isFutureTask && showFutureBack
-              ? "bg-[#4A2B16]"
-              : showRightBack
-                ? "bg-[#053B29]"
-                : showLeftBack
-                  ? "bg-[#5C0B0B]"
-                  : "bg-transparent"
+            showRightBack ? "bg-[#053B29]" : showLeftBack ? "bg-[#5C0B0B]" : "bg-transparent"
           }`}
         >
           <span
             className={`max-w-[72%] text-[13px] font-bold leading-snug text-white transition-opacity ${
-              isFutureTask && futureSwipeDirection === "right" ? "opacity-100" : showRightBack ? "opacity-100" : "opacity-0"
+              showRightBack ? "opacity-100" : "opacity-0"
             }`}
           >
-            {isFutureTask ? `${daysUntilTask} ${daysUntilTask === 1 ? "day" : "days"} after you complete this task` : "Completed"}
+            Completed
           </span>
           <span
             className={`text-[15px] font-bold tracking-wide text-white transition-opacity ${
-              isFutureTask && futureSwipeDirection === "left" ? "opacity-100" : showLeftBack ? "opacity-100" : "opacity-0"
+              showLeftBack ? "opacity-100" : "opacity-0"
             }`}
           >
-            {isFutureTask ? `${daysUntilTask} ${daysUntilTask === 1 ? "day" : "days"} after you complete this task` : "Missed"}
+            Missed
           </span>
         </div>
       )}
@@ -187,18 +165,10 @@ export function TodoTaskCard({
             ? (e) => {
                 if (isSwiping && touchStartX !== null) {
                   const delta = e.clientX - touchStartX;
-                  if (isFutureTask) {
-                    if (Math.abs(delta) >= 55) {
-                      setFutureSwipeDirection(delta > 0 ? "right" : "left");
-                    } else if (futureSwipeDirection !== null) {
-                      setFutureSwipeDirection(null);
-                    }
-                  } else {
-                    const cardWidth = e.currentTarget.offsetWidth;
-                    const commitThreshold = cardWidth > 0 ? Math.max(64, Math.min(120, cardWidth * 0.28)) : 90;
-                    if (delta >= commitThreshold) onCompleteTodo?.(item.id);
-                    else if (delta <= -commitThreshold) onMarkMissed?.(item.id);
-                  }
+                  const cardWidth = e.currentTarget.offsetWidth;
+                  const commitThreshold = cardWidth > 0 ? Math.max(64, Math.min(120, cardWidth * 0.28)) : 90;
+                  if (delta >= commitThreshold) onCompleteTodo?.(item.id);
+                  else if (delta <= -commitThreshold) onMarkMissed?.(item.id);
                 }
                 try {
                   if (e.currentTarget.hasPointerCapture(e.pointerId)) {
@@ -213,9 +183,7 @@ export function TodoTaskCard({
         }
         onPointerCancel={enableSwipe ? resetSwipe : undefined}
         style={{
-          transform: enableSwipe && isFutureTask
-            ? (isSwiping ? `translateX(${offset}px)` : `translateX(${futureRevealOffset}px)`)
-            : enableSwipe && isSwiping ? `translateX(${offset}px)` : undefined,
+          transform: enableSwipe && isSwiping ? `translateX(${offset}px)` : undefined,
         }}
         className={`relative overflow-hidden rounded-[20px] border-[2px] border-[#471700] select-none ${
           enableSwipe ? "touch-pan-y" : ""

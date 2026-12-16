@@ -116,9 +116,9 @@ export function ReminderEditorView({
     trimmedDescription: string;
   } | null => {
     const trimmedTitle = title.trim();
-    const titleLetterCount = (trimmedTitle.match(/\p{L}/gu) || []).length;
+    const titleLetterCount = (trimmedTitle.match(/\\p{L}/gu) || []).length;
     const trimmedDescription = description.trim();
-    const descriptionLetterCount = (trimmedDescription.match(/\p{L}/gu) || []).length;
+    const descriptionLetterCount = (trimmedDescription.match(/\\p{L}/gu) || []).length;
     const nextFieldErrors = { title: titleLetterCount < 4, description: descriptionLetterCount < 9 };
     setFieldErrors(nextFieldErrors);
     if (nextFieldErrors.title || nextFieldErrors.description) return null;
@@ -242,17 +242,17 @@ export function ReminderEditorView({
   }).format(new Date(calYear, calMonth, 1));
 
   return (
-    <div className="automation-sage-mist flex min-h-screen flex-col pt-3">
-      <header className="mx-auto flex w-full max-w-3xl items-center gap-1 pl-1 pr-5 pt-6 pb-3 md:pl-2 md:pr-8">
+    <div className="flex min-h-screen flex-col bg-[#FADFB6] pt-3">
+      <header className="relative mx-auto flex w-full max-w-3xl items-center justify-center pl-1 pr-5 pt-6 pb-3 md:pl-2 md:pr-8">
         <button
           type="button"
           onClick={onBack}
           aria-label="Back"
-          className="flex h-11 w-11 items-center justify-center rounded-xl text-black transition-colors hover:bg-black/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
+          className="absolute left-1 flex h-11 w-11 items-center justify-center rounded-xl text-black transition-colors hover:bg-black/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
         >
           <ChevronLeft className="h-7 w-7" />
         </button>
-        <h1 className="text-[27px] font-bold tracking-tight text-black">
+        <h1 className="text-center text-[27px] font-bold tracking-tight text-black">
           {item ? "Edit Reminder" : "Add Reminder"}
         </h1>
       </header>

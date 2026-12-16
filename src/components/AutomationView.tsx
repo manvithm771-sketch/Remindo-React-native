@@ -7,7 +7,6 @@ interface AutomationViewProps {
   defaultCity?: string;
   onOpenSetup: (presetKind: "tablets" | "auto" | "hydration") => void;
   onOpenWeather: () => void;
-  onOpenDropbuy: () => void;
 }
 
 // 5x7 LED dot-matrix patterns matching the uploaded clock digits (including slashed 0)
@@ -213,7 +212,6 @@ export function AutomationView({
   defaultCity,
   onOpenSetup,
   onOpenWeather,
-  onOpenDropbuy,
 }: AutomationViewProps) {
   const [now, setNow] = useState(() => new Date());
   const [weatherTemp, setWeatherTemp] = useState(28);
@@ -355,27 +353,6 @@ export function AutomationView({
             </button>
           </div>
         </section>
-
-        {/* Dropbuy Box */}
-        <button
-          type="button"
-          onClick={() => { triggerTapHaptic(); onOpenDropbuy(); }}
-          className="flex h-[156px] w-full flex-col items-start gap-2 rounded-[24px] border-[2px] border-[#471700] bg-[#FEEBCC] px-4 py-3 text-left shadow-[3px_4px_0_#471700] transition-transform duration-150 hover:-translate-y-0.5 active:scale-[0.985] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#471700]"
-        >
-          <h2 className="w-full text-left text-[16px] font-semibold text-[#181411]">Dropbuy</h2>
-          <div className="flex min-h-0 w-full flex-1 items-center gap-4">
-            <img
-              src="./automation-assets/dropbuy-shopping-bags.jpg"
-              alt="Shopping bags"
-              className="h-[76px] w-[76px] shrink-0 object-contain"
-            />
-            <div className="min-w-0 flex-1">
-            <p className="text-[12px] leading-snug text-[#181411]">
-              Add a product and set your target price. When the price drops to your target, Remindo will remind you.
-            </p>
-            </div>
-          </div>
-        </button>
 
         {/* Hydration Box */}
         <button

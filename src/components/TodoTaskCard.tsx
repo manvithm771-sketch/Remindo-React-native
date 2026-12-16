@@ -90,7 +90,6 @@ export function TodoTaskCard({
   const [swipeOffset, setSwipeOffset] = useState(0);
 
   const assetIndex = (index % 8) + 1;
-  const taskDate = item.dueAt ?? item.createdAt;
   const scratchLines = buildScratchLines(item.id);
   const offset = isSwiping ? swipeOffset : 0;
   const showRightBack = enableSwipe && isSwiping && offset > 4;

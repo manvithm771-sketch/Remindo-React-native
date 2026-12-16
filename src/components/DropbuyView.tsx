@@ -262,16 +262,17 @@ export function DropbuyView({ onBack, onToast }: DropbuyViewProps) {
     };
   }, []);
 
+  const selectedProductId = selectedProduct?.id;
   useEffect(() => {
-    if (!selectedProduct) return;
+    if (!selectedProductId) return;
     const refreshSelectedProduct = () => {
-      const latest = DropbuyStore.all().find((item) => item.id === selectedProduct.id);
+      const latest = DropbuyStore.all().find((item) => item.id === selectedProductId);
       if (latest) setSelectedProduct(latest);
       setProducts(DropbuyStore.all());
     };
     const intervalId = window.setInterval(refreshSelectedProduct, 10000);
     return () => window.clearInterval(intervalId);
-  }, [selectedProduct?.id]);
+  }, [selectedProductId]);
 
   const handleOpenProductLink = () => {
     if (!selectedProduct) return;

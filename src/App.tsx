@@ -201,21 +201,10 @@ export function App() {
       ? resolveTab(screenBeforeSettings.current)
       : resolveTab(screen);
   const showBottomNav =
-    screen.kind !== "reminders-calendar" &&
-    screen.kind !== "todo-editor" &&
-    screen.kind !== "todo-calendar" &&
-    screen.kind !== "todo-progress" &&
-    screen.kind !== "editor" &&
-    screen.kind !== "detail" &&
-    screen.kind !== "weather-report" &&
-    screen.kind !== "dropbuy" &&
-    screen.kind !== "add-weather" &&
-    screen.kind !== "automation-editor" &&
-    screen.kind !== "automation-item-editor" &&
-    screen.kind !== "settings-faq" &&
-    screen.kind !== "settings-permissions" &&
-    screen.kind !== "settings-feedback" &&
-    screen.kind !== "settings-privacy";
+    screen.kind === "home" ||
+    screen.kind === "todo" ||
+    screen.kind === "automation" ||
+    screen.kind === "settings";
 
   const handleSelectTab = (tab: TabId) => {
     if (tab === "reminder") setScreen({ kind: "home" });

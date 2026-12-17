@@ -53,7 +53,7 @@ export function TodoProgressView({
         : "No missed tasks";
 
   return (
-    <div className="automation-paper-bg flex min-h-screen flex-col text-[#19191D]">
+    <div className="automation-paper-bg flex min-h-screen flex-col pt-6 text-[#19191D]">
       <header className="mx-auto flex w-full max-w-3xl items-center gap-1 pl-1 pr-5 pt-2 pb-3 md:pl-2 md:pr-8">
         <button
           type="button"
